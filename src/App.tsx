@@ -11,6 +11,8 @@ type Mode = 'graphic' | 'matrix';
 export default function App() {
   const [net, setNet] = useState<Net>(exampleNet);
   const [mode, setMode] = useState<Mode>('graphic');
+  const [propsCollapsed, setPropsCollapsed] = useState(false);
+  const [matrixCollapsed, setMatrixCollapsed] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const errs = validateNet(net);
@@ -40,7 +42,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <header>
+      <header className="app-header">
         <h1>Reseau de Petri — Saisie</h1>
         <div className="bar">
           <button type="button" onClick={() => setNet(emptyNet())}>
@@ -81,6 +83,11 @@ export default function App() {
           >
             Matrices
           </button>
+          {mode === 'matrix' && (
+            <button type="button" onClick={() => setMatrixCollapsed((c) => !c)}>
+              {matrixCollapsed ? 'Afficher matrices' : 'Masquer matrices'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -92,11 +99,24 @@ export default function App() {
         </ul>
       )}
 
-      {mode === 'graphic' ? (
-        <GraphicEditor net={net} onChange={setNet} />
-      ) : (
-        <MatrixEditor net={net} onChange={setNet} />
-      )}
+      <main className="app-main">
+        {mode === 'graphic' ? (
+          <GraphicEditor
+            net={net}
+            onChange={setNet}
+            propsCollapsed={propsCollapsed}
+            onToggleProps={() => setPropsCollapsed((c) => !c)}
+          />
+        ) : matrixCollapsed ? (
+          <div className="matrix-collapsed">
+            <button type="button" onClick={() => setMatrixCollapsed(false)}>
+              Afficher matrices
+            </button>
+          </div>
+        ) : (
+          <MatrixEditor net={net} onChange={setNet} />
+        )}
+      </main>
     </div>
   );
 }

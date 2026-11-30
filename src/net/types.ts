@@ -19,10 +19,16 @@ export type Net = {
   transitions: Transition[];
   pre: Record<string, Record<string, number>>;
   post: Record<string, Record<string, number>>;
+  /** optional arc bend: key `${fromId}->${toId}` → curve offset (0 = straight) */
+  curves?: Record<string, number>;
 };
 
 export function emptyNet(): Net {
-  return { places: [], transitions: [], pre: {}, post: {} };
+  return { places: [], transitions: [], pre: {}, post: {}, curves: {} };
+}
+
+export function arcKey(from: string, to: string): string {
+  return `${from}->${to}`;
 }
 
 export function uid(prefix: string): string {
