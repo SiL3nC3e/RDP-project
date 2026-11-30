@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { GraphicEditor } from './components/GraphicEditor';
 import { MatrixEditor } from './components/MatrixEditor';
+import { ReachabilityView } from './components/ReachabilityView';
 import { exampleNet } from './net/example';
 import { emptyNet, type Net } from './net/types';
 import { validateNet } from './net/validate';
 import './App.css';
 
-type Mode = 'graphic' | 'matrix';
+type Mode = 'graphic' | 'matrix' | 'reach';
 
 export default function App() {
   const [net, setNet] = useState<Net>(exampleNet);
@@ -43,7 +44,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Reseau de Petri — Saisie</h1>
+        <h1>Reseau de Petri</h1>
         <div className="bar">
           <button type="button" onClick={() => setNet(emptyNet())}>
             Nouveau
@@ -83,6 +84,13 @@ export default function App() {
           >
             Matrices
           </button>
+          <button
+            type="button"
+            className={mode === 'reach' ? 'active' : ''}
+            onClick={() => setMode('reach')}
+          >
+            Atteignabilite
+          </button>
           {mode === 'matrix' && (
             <button type="button" onClick={() => setMatrixCollapsed((c) => !c)}>
               {matrixCollapsed ? 'Afficher matrices' : 'Masquer matrices'}
@@ -107,6 +115,8 @@ export default function App() {
             propsCollapsed={propsCollapsed}
             onToggleProps={() => setPropsCollapsed((c) => !c)}
           />
+        ) : mode === 'reach' ? (
+          <ReachabilityView net={net} />
         ) : matrixCollapsed ? (
           <div className="matrix-collapsed">
             <button type="button" onClick={() => setMatrixCollapsed(false)}>
