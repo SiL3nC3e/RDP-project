@@ -54,7 +54,7 @@ function labelMarking(m: number[], placeNames: string[]): string {
 }
 
 export function ReachabilityView({ net }: Props) {
-  const [cap, setCap] = useState(5000);
+  const [cap, setCap] = useState(10);
   const [result, setResult] = useState<ReachResult | null>(null);
 
   const placeNames = useMemo(() => net.places.map((p) => p.name), [net]);
