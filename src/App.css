@@ -77,6 +77,63 @@ button.active {
   border-color: #1a5fb4;
 }
 
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.reduce-panel {
+  flex: 0 0 auto;
+  border-bottom: 1px solid #ccc;
+  background: #fafafa;
+}
+
+.reduce-panel.collapsed .reduce-bar {
+  padding: 2px 12px;
+}
+
+.reduce-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 12px;
+}
+
+.reduce-toggle {
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+}
+
+.reduce-toggle:hover {
+  background: #eee;
+}
+
+.reduce-log {
+  max-height: 96px;
+  overflow: auto;
+  padding: 0 12px 8px;
+  font-size: 0.8rem;
+  border-top: 1px solid #e5e5e5;
+}
+
+.reduce-log-title {
+  font-weight: 600;
+  margin: 6px 0 2px;
+}
+
+.reduce-log-empty {
+  margin: 0;
+  color: #888;
+}
+
+.reduce-log ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
 .errors {
   flex: 0 0 auto;
   margin: 0;

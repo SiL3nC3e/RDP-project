@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { GraphicEditor } from './components/GraphicEditor';
 import { MatrixEditor } from './components/MatrixEditor';
 import { ReachabilityView } from './components/ReachabilityView';
+import { ReductionPanel } from './components/ReductionPanel';
 import { exampleNet } from './net/example';
 import { emptyNet, type Net } from './net/types';
 import { validateNet } from './net/validate';
@@ -14,6 +15,7 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('graphic');
   const [propsCollapsed, setPropsCollapsed] = useState(false);
   const [matrixCollapsed, setMatrixCollapsed] = useState(false);
+  const [reduceLog, setReduceLog] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const errs = validateNet(net);
@@ -46,10 +48,22 @@ export default function App() {
       <header className="app-header">
         <h1>Reseau de Petri</h1>
         <div className="bar">
-          <button type="button" onClick={() => setNet(emptyNet())}>
+          <button
+            type="button"
+            onClick={() => {
+              setNet(emptyNet());
+              setReduceLog([]);
+            }}
+          >
             Nouveau
           </button>
-          <button type="button" onClick={() => setNet(exampleNet())}>
+          <button
+            type="button"
+            onClick={() => {
+              setNet(exampleNet());
+              setReduceLog([]);
+            }}
+          >
             Exemple
           </button>
           <button type="button" onClick={save}>
@@ -106,6 +120,13 @@ export default function App() {
           ))}
         </ul>
       )}
+
+      <ReductionPanel
+        net={net}
+        onChange={setNet}
+        log={reduceLog}
+        onLog={(line) => setReduceLog((L) => [...L, line])}
+      />
 
       <main className="app-main">
         {mode === 'graphic' ? (
