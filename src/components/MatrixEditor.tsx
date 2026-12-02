@@ -12,23 +12,29 @@ import {
 type Props = {
   net: Net;
   onChange: (net: Net) => void;
+  readOnly?: boolean;
 };
 
 function cell(map: Record<string, number> | undefined, pId: string): number {
   return map?.[pId] ?? 0;
 }
 
-export function MatrixEditor({ net, onChange }: Props) {
+export function MatrixEditor({ net, onChange, readOnly }: Props) {
   const { places, transitions } = net;
 
   return (
     <div className="matrix">
       <div className="matrix-actions">
-        <button type="button" onClick={() => onChange(addPlace(net, 80 + places.length * 60, 200))}>
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={() => onChange(addPlace(net, 80 + places.length * 60, 200))}
+        >
           + Place
         </button>
         <button
           type="button"
+          disabled={readOnly}
           onClick={() => onChange(addTransition(net, 80 + transitions.length * 60, 280))}
         >
           + Transition
@@ -44,9 +50,15 @@ export function MatrixEditor({ net, onChange }: Props) {
                 <input
                   className="name-input"
                   value={p.name}
+                  readOnly={readOnly}
                   onChange={(e) => onChange(renameNode(net, p.id, e.target.value))}
                 />
-                <button type="button" className="tiny" onClick={() => onChange(deleteNode(net, p.id))}>
+                <button
+                  type="button"
+                  className="tiny"
+                  disabled={readOnly}
+                  onClick={() => onChange(deleteNode(net, p.id))}
+                >
                   ×
                 </button>
               </th>
@@ -62,6 +74,7 @@ export function MatrixEditor({ net, onChange }: Props) {
                   min={0}
                   step={1}
                   value={p.tokens}
+                  readOnly={readOnly}
                   onChange={(e) =>
                     onChange(setTokens(net, p.id, Math.max(0, Math.floor(+e.target.value || 0))))
                   }
@@ -76,6 +89,7 @@ export function MatrixEditor({ net, onChange }: Props) {
       <WeightTable
         net={net}
         kind="pre"
+        readOnly={readOnly}
         onWeight={(tId, pId, w) => onChange(setPreWeight(net, tId, pId, w))}
         onRenameT={(id, name) => onChange(renameNode(net, id, name))}
         onDeleteT={(id) => onChange(deleteNode(net, id))}
@@ -85,6 +99,7 @@ export function MatrixEditor({ net, onChange }: Props) {
       <WeightTable
         net={net}
         kind="post"
+        readOnly={readOnly}
         onWeight={(tId, pId, w) => onChange(setPostWeight(net, tId, pId, w))}
         onRenameT={(id, name) => onChange(renameNode(net, id, name))}
         onDeleteT={(id) => onChange(deleteNode(net, id))}
@@ -119,12 +134,14 @@ export function MatrixEditor({ net, onChange }: Props) {
 function WeightTable({
   net,
   kind,
+  readOnly,
   onWeight,
   onRenameT,
   onDeleteT,
 }: {
   net: Net;
   kind: 'pre' | 'post';
+  readOnly?: boolean;
   onWeight: (tId: string, pId: string, w: number) => void;
   onRenameT: (id: string, name: string) => void;
   onDeleteT: (id: string) => void;
@@ -147,9 +164,15 @@ function WeightTable({
               <input
                 className="name-input"
                 value={t.name}
+                readOnly={readOnly}
                 onChange={(e) => onRenameT(t.id, e.target.value)}
               />
-              <button type="button" className="tiny" onClick={() => onDeleteT(t.id)}>
+              <button
+                type="button"
+                className="tiny"
+                disabled={readOnly}
+                onClick={() => onDeleteT(t.id)}
+              >
                 ×
               </button>
             </th>
@@ -160,6 +183,7 @@ function WeightTable({
                   min={0}
                   step={1}
                   value={cell(map[t.id], p.id)}
+                  readOnly={readOnly}
                   onChange={(e) => onWeight(t.id, p.id, +e.target.value || 0)}
                 />
               </td>

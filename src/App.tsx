@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { GraphicEditor } from './components/GraphicEditor';
 import { MatrixEditor } from './components/MatrixEditor';
 import { ReachabilityView } from './components/ReachabilityView';
-import { ReductionPanel } from './components/ReductionPanel';
+import { ReductionPanel, type PreviewActions } from './components/ReductionPanel';
 import { exampleNet } from './net/example';
 import { emptyNet, type Net } from './net/types';
 import { validateNet } from './net/validate';
@@ -12,13 +12,24 @@ type Mode = 'graphic' | 'matrix' | 'reach';
 
 export default function App() {
   const [net, setNet] = useState<Net>(exampleNet);
+  const [previewNet, setPreviewNet] = useState<Net | null>(null);
   const [mode, setMode] = useState<Mode>('graphic');
   const [propsCollapsed, setPropsCollapsed] = useState(false);
   const [matrixCollapsed, setMatrixCollapsed] = useState(false);
-  const [reduceLog, setReduceLog] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const previewActions = useRef<PreviewActions | null>(null);
 
-  const errs = validateNet(net);
+  const viewNet = previewNet ?? net;
+  const previewing = previewNet !== null;
+  const errs = validateNet(viewNet);
+
+  const onPreviewChange = useCallback((draft: Net | null) => {
+    setPreviewNet(draft);
+  }, []);
+
+  const bindActions = useCallback((a: PreviewActions) => {
+    previewActions.current = a;
+  }, []);
 
   const save = () => {
     const blob = new Blob([JSON.stringify(net, null, 2)], { type: 'application/json' });
@@ -48,28 +59,16 @@ export default function App() {
       <header className="app-header">
         <h1>Reseau de Petri</h1>
         <div className="bar">
-          <button
-            type="button"
-            onClick={() => {
-              setNet(emptyNet());
-              setReduceLog([]);
-            }}
-          >
+          <button type="button" onClick={() => setNet(emptyNet())} disabled={previewing}>
             Nouveau
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setNet(exampleNet());
-              setReduceLog([]);
-            }}
-          >
+          <button type="button" onClick={() => setNet(exampleNet())} disabled={previewing}>
             Exemple
           </button>
-          <button type="button" onClick={save}>
+          <button type="button" onClick={save} disabled={previewing}>
             Sauver JSON
           </button>
-          <button type="button" onClick={() => fileRef.current?.click()}>
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={previewing}>
             Charger JSON
           </button>
           <input
@@ -123,21 +122,35 @@ export default function App() {
 
       <ReductionPanel
         net={net}
-        onChange={setNet}
-        log={reduceLog}
-        onLog={(line) => setReduceLog((L) => [...L, line])}
+        onApply={setNet}
+        onPreviewChange={onPreviewChange}
+        bindActions={bindActions}
       />
+
+      {previewing && (
+        <div className="preview-banner">
+          <span className="preview-banner-label">Apercu reduit</span>
+          <span className="preview-banner-hint">Lecture seule — Appliquer pour editer</span>
+          <button type="button" onClick={() => previewActions.current?.cancel()}>
+            Annuler
+          </button>
+          <button type="button" className="preview-apply" onClick={() => previewActions.current?.apply()}>
+            Appliquer
+          </button>
+        </div>
+      )}
 
       <main className="app-main">
         {mode === 'graphic' ? (
           <GraphicEditor
-            net={net}
+            net={viewNet}
             onChange={setNet}
+            readOnly={previewing}
             propsCollapsed={propsCollapsed}
             onToggleProps={() => setPropsCollapsed((c) => !c)}
           />
         ) : mode === 'reach' ? (
-          <ReachabilityView net={net} />
+          <ReachabilityView net={viewNet} />
         ) : matrixCollapsed ? (
           <div className="matrix-collapsed">
             <button type="button" onClick={() => setMatrixCollapsed(false)}>
@@ -145,7 +158,7 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <MatrixEditor net={net} onChange={setNet} />
+          <MatrixEditor net={viewNet} onChange={setNet} readOnly={previewing} />
         )}
       </main>
     </div>

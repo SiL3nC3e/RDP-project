@@ -20,6 +20,7 @@ type Tool = 'select' | 'place' | 'transition' | 'arc' | 'delete';
 type Props = {
   net: Net;
   onChange: (net: Net) => void;
+  readOnly?: boolean;
   propsCollapsed?: boolean;
   onToggleProps?: () => void;
 };
@@ -28,7 +29,7 @@ const GRID = 20;
 const MIN_Z = 0.15;
 const MAX_Z = 4;
 
-export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: Props) {
+export function GraphicEditor({ net, onChange, readOnly, propsCollapsed, onToggleProps }: Props) {
   const [tool, setTool] = useState<Tool>('select');
   const [selected, setSelected] = useState<string | null>(null);
   const [arcFrom, setArcFrom] = useState<string | null>(null);
@@ -67,6 +68,12 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
       window.removeEventListener('keyup', up);
     };
   }, []);
+
+  useEffect(() => {
+    if (!readOnly) return;
+    setTool('select');
+    setArcFrom(null);
+  }, [readOnly]);
 
   // non-passive wheel so preventDefault works
   useEffect(() => {
@@ -169,6 +176,10 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
     // only empty bg (grid rect or svg)
     const t = e.target as Element;
     if (t !== svgRef.current && t.getAttribute('data-bg') !== '1') return;
+    if (readOnly) {
+      setSelected(null);
+      return;
+    }
     const { x, y } = worldPoint(e.clientX, e.clientY);
     if (tool === 'place') onChange(addPlace(net, snapCoord(x), snapCoord(y)));
     else if (tool === 'transition') onChange(addTransition(net, snapCoord(x), snapCoord(y)));
@@ -180,6 +191,10 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
     e.stopPropagation();
     if (didPan.current) {
       didPan.current = false;
+      return;
+    }
+    if (readOnly) {
+      setSelected(id);
       return;
     }
     if (tool === 'delete') {
@@ -207,6 +222,10 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
 
   const onArcClick = (e: React.MouseEvent, from: string, to: string) => {
     e.stopPropagation();
+    if (readOnly) {
+      setSelected(`arc:${from}->${to}`);
+      return;
+    }
     if (tool === 'delete') onChange(deleteArc(net, from, to));
     else setSelected(`arc:${from}->${to}`);
   };
@@ -244,7 +263,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
       startPan(e);
       return;
     }
-    if (tool !== 'select' || e.button !== 0) return;
+    if (readOnly || tool !== 'select' || e.button !== 0) return;
     e.stopPropagation();
     const p = pos(id);
     if (!p) return;
@@ -262,7 +281,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
     px: number,
     py: number,
   ) => {
-    if (tool === 'delete' || spaceDown) return;
+    if (readOnly || tool === 'delete' || spaceDown) return;
     e.stopPropagation();
     setSelected(`arc:${from}->${to}`);
     drag.current = { kind: 'curve', from, to, midX, midY, px, py };
@@ -329,7 +348,8 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
           <button
             key={k}
             type="button"
-            className={tool === k ? 'active' : ''}
+            className={!readOnly && tool === k ? 'active' : ''}
+            disabled={readOnly && k !== 'select'}
             onClick={() => {
               setTool(k);
               setArcFrom(null);
@@ -575,6 +595,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
                 Nom
                 <input
                   value={selectedPlace.name}
+                  readOnly={readOnly}
                   onChange={(e) => onChange(renameNode(net, selectedPlace.id, e.target.value))}
                 />
               </label>
@@ -585,6 +606,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
                   min={0}
                   step={1}
                   value={selectedPlace.tokens}
+                  readOnly={readOnly}
                   onChange={(e) =>
                     onChange(
                       setTokens(net, selectedPlace.id, Math.max(0, Math.floor(+e.target.value || 0))),
@@ -599,6 +621,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
               Nom
               <input
                 value={selectedTrans.name}
+                readOnly={readOnly}
                 onChange={(e) => onChange(renameNode(net, selectedTrans.id, e.target.value))}
               />
             </label>
@@ -612,6 +635,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
                   min={1}
                   step={1}
                   value={selectedArc.weight}
+                  readOnly={readOnly}
                   onChange={(e) => {
                     const w = Math.max(1, Math.floor(+e.target.value || 1));
                     onChange(setArc(net, selectedArc.from, selectedArc.to, w));
@@ -624,6 +648,7 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
                   type="number"
                   step={1}
                   value={selectedArc.curve}
+                  readOnly={readOnly}
                   onChange={(e) =>
                     onChange(setCurve(net, selectedArc.from, selectedArc.to, +e.target.value || 0))
                   }
@@ -632,7 +657,11 @@ export function GraphicEditor({ net, onChange, propsCollapsed, onToggleProps }: 
             </>
           )}
           {!selectedPlace && !selectedTrans && !selectedArc && (
-            <span className="muted">Selectionnez un element · molette = zoom · espace/vide = pan</span>
+            <span className="muted">
+              {readOnly
+                ? 'Apercu · molette = zoom · espace/vide = pan'
+                : 'Selectionnez un element · molette = zoom · espace/vide = pan'}
+            </span>
           )}
         </div>
       )}

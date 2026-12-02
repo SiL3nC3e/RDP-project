@@ -7,7 +7,9 @@ import { r6 } from './r6';
 import type { Rule } from './types';
 
 export type { Match, Rule } from './types';
+export type { ReduceAllResult } from './all';
+export { reduceAll, reduceAllOrder } from './all';
 export { r1, r2, r3, r4, r5, r6 };
 
-/** All six reduction rules */
+/** UI buttons order */
 export const rules: Rule[] = [r1, r2, r3, r4, r5, r6];

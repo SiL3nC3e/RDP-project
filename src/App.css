@@ -82,6 +82,39 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.preview-banner {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  background: #fff6e0;
+  border-bottom: 1px solid #e0c080;
+  font-size: 0.9rem;
+}
+
+.preview-banner-label {
+  font-weight: 700;
+}
+
+.preview-banner-hint {
+  color: #666;
+  margin-right: auto;
+  font-size: 0.8rem;
+}
+
+.preview-apply {
+  background: #1a5fb4;
+  color: #fff;
+  border-color: #1a5fb4;
+}
+
+.preview-apply:hover {
+  background: #15509a;
+  color: #fff;
+}
+
 .reduce-panel {
   flex: 0 0 auto;
   border-bottom: 1px solid #ccc;
@@ -109,6 +142,23 @@ button:disabled {
 
 .reduce-toggle:hover {
   background: #eee;
+}
+
+.reduce-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 4px 12px 6px;
+  font-size: 0.8rem;
+  border-top: 1px solid #e5e5e5;
+  color: #333;
+}
+
+.reduce-stats input {
+  width: 72px;
+  margin-left: 4px;
+  padding: 2px 4px;
 }
 
 .reduce-log {
