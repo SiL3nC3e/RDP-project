@@ -3,7 +3,7 @@ import { GraphicEditor } from './components/GraphicEditor';
 import { MatrixEditor } from './components/MatrixEditor';
 import { ReachabilityView } from './components/ReachabilityView';
 import { ReductionPanel, type PreviewActions } from './components/ReductionPanel';
-import { exampleNet } from './net/example';
+import { EXAMPLES } from './net/examples';
 import { emptyNet, type Net } from './net/types';
 import { validateNet } from './net/validate';
 import './App.css';
@@ -11,7 +11,8 @@ import './App.css';
 type Mode = 'graphic' | 'matrix' | 'reach';
 
 export default function App() {
-  const [net, setNet] = useState<Net>(exampleNet);
+  const [net, setNet] = useState<Net>(() => EXAMPLES[0]!.build());
+  const [exampleId, setExampleId] = useState(EXAMPLES[0]!.id);
   const [previewNet, setPreviewNet] = useState<Net | null>(null);
   const [mode, setMode] = useState<Mode>('graphic');
   const [propsCollapsed, setPropsCollapsed] = useState(false);
@@ -62,9 +63,26 @@ export default function App() {
           <button type="button" onClick={() => setNet(emptyNet())} disabled={previewing}>
             Nouveau
           </button>
-          <button type="button" onClick={() => setNet(exampleNet())} disabled={previewing}>
-            Exemple
-          </button>
+          <label className="examples-label">
+            Exemples
+            <select
+              value={exampleId}
+              disabled={previewing}
+              onChange={(e) => {
+                const id = e.target.value;
+                const item = EXAMPLES.find((x) => x.id === id);
+                if (!item) return;
+                setExampleId(id);
+                setNet(item.build());
+              }}
+            >
+              {EXAMPLES.map((ex) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="button" onClick={save} disabled={previewing}>
             Sauver JSON
           </button>
