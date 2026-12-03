@@ -58,13 +58,17 @@ export function ReductionPanel({ net, onApply, onPreviewChange, bindActions }: P
   const [log, setLog] = useState<string[]>([]);
   const [cap, setCap] = useState(50);
 
-  // Rebase when Phase 1 net changes (edit / load / apply)
-  useEffect(() => {
+  // Rebase when Phase 1 net changes (edit / drag / load / apply).
+  // Done DURING render (not in an effect) so there is no render where draft != net
+  // -> no fake "Apercu reduit" flash while dragging.
+  const [syncedNet, setSyncedNet] = useState(net);
+  if (net !== syncedNet) {
+    setSyncedNet(net);
     setDraft(cloneNet(net));
     setBaseline(cloneNet(net));
     setHistory([]);
     setLog([]);
-  }, [net]);
+  }
 
   const ready = rules.filter((r) => r.detect(draft).length > 0).length;
   const dirty = netKey(draft) !== netKey(net);
