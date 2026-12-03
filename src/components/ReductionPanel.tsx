@@ -69,7 +69,6 @@ export function ReductionPanel({ net, onApply, onPreviewChange, bindActions }: P
   const ready = rules.filter((r) => r.detect(draft).length > 0).length;
   const dirty = netKey(draft) !== netKey(net);
   const canUndo = history.length > 0;
-  const canReset = canUndo || netKey(draft) !== netKey(baseline);
 
   const before = useMemo(() => counts(baseline, Math.max(1, cap)), [baseline, cap]);
   const after = useMemo(() => counts(draft, Math.max(1, cap)), [draft, cap]);
@@ -160,9 +159,6 @@ export function ReductionPanel({ net, onApply, onPreviewChange, bindActions }: P
             </button>
             <button type="button" disabled={!canUndo} onClick={undo}>
               Annuler
-            </button>
-            <button type="button" disabled={!canReset} onClick={reset}>
-              Reset original
             </button>
             <button type="button" disabled={!dirty} onClick={doApply}>
               Appliquer au reseau

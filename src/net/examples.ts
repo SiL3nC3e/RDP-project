@@ -117,38 +117,114 @@ function demoR6(): Net {
 }
 
 /**
- * Longue chaine: beaucoup d'etats, R5/R1 reduisent fort.
- * n places intermediaires → n+1 etats, puis ~1–2 apres reduction.
+ * Demo mixte: fork-join, 2 branches (poids 1 et poids 2), les 6 regles se declenchent.
+ * Avant: 28 places, 111 etats. Apres "Reduire tout": 3 places, 2 transitions, 2 etats.
  */
-function demoBig(): Net {
-  const n = 55; // 56 etats (jeton avance place par place)
+function demoMixte(): Net {
   const places: Net['places'] = [];
   const transitions: Net['transitions'] = [];
   const pre: Net['pre'] = {};
   const post: Net['post'] = {};
+  const curves: Record<string, number> = {};
 
-  for (let i = 0; i <= n; i++) {
-    places.push({
-      id: `p${i}`,
-      name: `P${i}`,
-      tokens: i === 0 ? 1 : 0,
-      x: 60 + (i % 12) * 70,
-      y: 80 + Math.floor(i / 12) * 90,
-    });
-  }
-  for (let i = 0; i < n; i++) {
-    const tid = `t${i}`;
-    transitions.push({
-      id: tid,
-      name: `t${i}`,
-      x: 95 + (i % 12) * 70,
-      y: 80 + Math.floor(i / 12) * 90,
-    });
-    pre[tid] = { [`p${i}`]: 1 };
-    post[tid] = { [`p${i + 1}`]: 1 };
-  }
+  const P = (id: string, tokens: number, x: number, y: number) =>
+    places.push({ id, name: id, tokens, x, y });
+  const T = (id: string, x: number, y: number) => {
+    transitions.push({ id, name: id, x, y });
+    pre[id] = {};
+    post[id] = {};
+  };
+  const pt = (p: string, t: string, w = 1) => (pre[t]![p] = w);
+  const tp = (t: string, p: string, w = 1) => (post[t]![p] = w);
+  /** boucle place <-> transition (poids w), courbes pour voir les 2 fleches */
+  const loop = (p: string, t: string, w = 1) => {
+    pt(p, t, w);
+    tp(t, p, w);
+    curves[`${p}->${t}`] = 30;
+    curves[`${t}->${p}`] = -30;
+  };
 
-  return { places, transitions, pre, post };
+  const X0 = 190;
+  const STEP = 96;
+  const px = (k: number) => X0 + k * STEP;
+  const tx = (k: number) => px(k) + STEP / 2;
+  const YA = 100; // branche A (poids 1)
+  const YB = 320; // branche B (poids 2)
+  const YM = 210; // fork / join
+
+  // coeur fork-join
+  P('S', 1, 50, YM);
+  T('tfork', 110, YM);
+  T('tjoin', px(10) + 100, YM);
+  pt('S', 'tfork');
+  tp('tjoin', 'S');
+  curves['tjoin->S'] = -480;
+
+  // ---- branche A: 11 positions, poids 1 ----
+  const nA = 11;
+  const dupK = 4; // R2: paire de places identiques
+  for (let k = 0; k < nA; k++) {
+    if (k === dupK) {
+      P('A4a', 0, px(k), YA - 28);
+      P('A4b', 0, px(k), YA + 28);
+    } else {
+      P(`A${k}`, 0, px(k), YA);
+    }
+  }
+  const aIds = (k: number) => (k === dupK ? ['A4a', 'A4b'] : [`A${k}`]);
+  tp('tfork', 'A0');
+  // R4: transitions doublons entre A0 et A1
+  T('tA0', tx(0), YA - 32);
+  T('tA0dup', tx(0), YA + 32);
+  for (const t of ['tA0', 'tA0dup']) {
+    pt('A0', t);
+    tp(t, 'A1');
+  }
+  for (let k = 1; k < nA - 1; k++) {
+    const t = `tA${k}`;
+    T(t, tx(k), YA);
+    for (const p of aIds(k)) pt(p, t);
+    for (const p of aIds(k + 1)) tp(t, p);
+  }
+  pt(`A${nA - 1}`, 'tjoin');
+  // R3: transition identite sur A1
+  T('tidA', px(1), YA + 70);
+  loop('A1', 'tidA');
+  // R6: places identite sur tA1 et tA6
+  P('loopA1', 1, tx(1), YA - 65);
+  loop('loopA1', 'tA1');
+  P('loopA2', 1, tx(6), YA - 65);
+  loop('loopA2', 'tA6');
+
+  // ---- branche B: 10 positions, poids 2 ----
+  const nB = 10;
+  const grpK = 2; // R2: groupe de 3 places identiques
+  for (let k = 0; k < nB; k++) {
+    if (k === grpK) {
+      P('B2a', 0, px(k), YB - 50);
+      P('B2b', 0, px(k), YB);
+      P('B2c', 0, px(k), YB + 50);
+    } else {
+      P(`B${k}`, 0, px(k), YB);
+    }
+  }
+  const bIds = (k: number) => (k === grpK ? ['B2a', 'B2b', 'B2c'] : [`B${k}`]);
+  tp('tfork', 'B0', 2);
+  for (let k = 0; k < nB - 1; k++) {
+    const t = `tB${k}`;
+    T(t, tx(k), YB);
+    for (const p of bIds(k)) pt(p, t, 2);
+    for (const p of bIds(k + 1)) tp(t, p, 2);
+  }
+  pt(`B${nB - 1}`, 'tjoin', 2);
+  // R6: place identite sur tB4
+  P('loopB', 1, tx(4), YB + 70);
+  loop('loopB', 'tB4');
+  // R3: transition identite sur B6 (poids 2)
+  T('tidB', px(6), YB + 70);
+  loop('B6', 'tidB', 2);
+
+  return { places, transitions, pre, post, curves };
 }
 
 export const EXAMPLES: ExampleItem[] = [
@@ -159,5 +235,5 @@ export const EXAMPLES: ExampleItem[] = [
   { id: 'r4', name: 'Demo R4 — transitions identiques', build: demoR4 },
   { id: 'r5', name: 'Demo R5 — fusion places serie', build: demoR5 },
   { id: 'r6', name: 'Demo R6 — place identite', build: demoR6 },
-  { id: 'big', name: 'Demo reduction massive (chaine)', build: demoBig },
+  { id: 'mixte', name: 'Demo reduction mixte', build: demoMixte },
 ];
